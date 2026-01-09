@@ -1,0 +1,37 @@
+<div class="min-h-screen flex items-center justify-center bg-gray-50">
+  <div class="w-full max-w-md bg-white shadow-lg rounded-lg p-8">
+    <div class="text-center mb-6">
+      <h1 class="text-3xl font-semibold">Task Manager</h1>
+      <p class="text-sm text-gray-500">Sign in to continue</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field appearance="outline" class="w-full mb-2">
+        <mat-label>Email</mat-label>
+        <input matInput formControlName="email" type="email" autocomplete="email" />
+        <mat-error *ngIf="form.get('email')?.touched && form.get('email')?.hasError('required')">Email is required.</mat-error>
+        <mat-error *ngIf="form.get('email')?.touched && form.get('email')?.hasError('email')">Enter a valid email.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-full mb-2">
+        <mat-label>Password</mat-label>
+        <input matInput type="password" formControlName="password" autocomplete="current-password" />
+        <mat-error *ngIf="form.get('password')?.touched && form.get('password')?.hasError('required')">Password is required.</mat-error>
+      </mat-form-field>
+
+      <button
+        type="submit"
+        mat-flat-button
+        color="primary"
+        class="w-full mt-4"
+        [disabled]="loading || form.invalid"
+      >
+        <mat-progress-spinner *ngIf="loading" diameter="20" mode="indeterminate"></mat-progress-spinner>
+        <span *ngIf="!loading">Sign in</span>
+        <span *ngIf="loading">Signing in...</span>
+      </button>
+
+      <div *ngIf="errorMessage" class="text-sm text-red-600 mt-3 text-center">{{ errorMessage }}</div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,99 @@
+<div class="max-w-3xl mx-auto p-6">
+  <div *ngIf="isLoading" class="fixed inset-0 z-40 flex items-center justify-center bg-black bg-opacity-20">
+    <mat-progress-spinner diameter="60" mode="indeterminate"></mat-progress-spinner>
+  </div>
+  <div class="flex justify-between items-center mb-4">
+    <h2 class="text-2xl">Tasks</h2>
+  </div>
+
+  <div class="mb-4 grid grid-cols-3 gap-2 items-end">
+      <mat-form-field class="col-span-2" appearance="outline">
+      <mat-label>Search tasks</mat-label>
+      <input #searchInput matInput [(ngModel)]="newTitle" (ngModelChange)="onSearchChange($event)" placeholder="Search title or description" autocomplete="off" />
+    </mat-form-field>
+    <div>
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>Status</mat-label>
+        <mat-select [(ngModel)]="filterStatus" (selectionChange)="load()">
+          <mat-option value="">All Status</mat-option>
+          <mat-option value="TODO">TODO</mat-option>
+          <mat-option value="IN_PROGRESS">IN_PROGRESS</mat-option>
+          <mat-option value="DONE">DONE</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="col-span-3 mt-2">
+      <button *hasPermission="'CREATE_TASK'" mat-flat-button color="primary" (click)="create()" [disabled]="isLoading">Create</button>
+    </div>
+  </div>
+
+  <div *ngIf="hasActiveFilters" class="mb-4 flex items-center gap-2">
+    <span *ngIf="filterStatus" class="px-2 py-1 bg-gray-100 rounded text-sm">Status: {{ filterStatus }}</span>
+    <span *ngIf="filterCategory" class="px-2 py-1 bg-gray-100 rounded text-sm">Category: {{ filterCategory }}</span>
+    <span *ngIf="newTitle" class="px-2 py-1 bg-gray-100 rounded text-sm">Search: "{{ newTitle }}"</span>
+    <button class="px-2 py-1 border rounded text-sm" (click)="clearFilters()">Clear filters</button>
+  </div>
+
+  <div class="mb-4">
+    <label class="mr-2">Category:</label>
+    <select [(ngModel)]="filterCategory" (change)="load()" class="p-1 border">
+      <option value="">All</option>
+      <option value="WORK">Work</option>
+      <option value="PERSONAL">Personal</option>
+      <option value="URGENT">Urgent</option>
+      <option value="OTHER">Other</option>
+    </select>
+    <label class="ml-4 mr-2">Sort:</label>
+    <select [(ngModel)]="sortField" (change)="load()" class="p-1 border">
+      <option value="dueDate">Due Date</option>
+      <option value="priority">Priority</option>
+      <option value="title">Title</option>
+    </select>
+    <select [(ngModel)]="sortOrder" (change)="load()" class="p-1 border ml-2">
+      <option value="asc">Asc</option>
+      <option value="desc">Desc</option>
+    </select>
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+    <div *ngIf="tasks.length === 0" class="py-12 text-center text-gray-600">
+      <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto mb-4 w-24 h-24 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-3-3v6m2 6H7a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v7a2 2 0 01-2 2z" />
+      </svg>
+      <ng-container *ngIf="hasActiveFilters; else noTasks">
+        <h3 class="text-lg font-semibold mb-2">No results</h3>
+        <p class="mb-4 max-w-md mx-auto">No tasks match your filters. Try clearing filters or broaden your search.</p>
+        <div class="flex justify-center gap-2">
+          <button class="px-3 py-2 border rounded" (click)="clearFilters()">Clear filters</button>
+        </div>
+      </ng-container>
+      <ng-template #noTasks>
+        <h3 class="text-lg font-semibold mb-2">No tasks yet</h3>
+        <p class="mb-4 max-w-md mx-auto">Create your first task or adjust filters to find existing tasks.</p>
+        <div class="flex justify-center gap-2">
+          <button *hasPermission="'CREATE_TASK'" mat-flat-button color="primary" (click)="create()">Create task</button>
+          <button class="px-3 py-2 border rounded" (click)="filterCategory=''; filterStatus=''; load()">Clear filters</button>
+        </div>
+      </ng-template>
+    </div>
+
+    <ul *ngIf="tasks.length > 0" id="task-list">
+      <li *ngFor="let t of tasks; let i = index" class="mb-2"
+          [class.drop-target]="hoverIndex === i"
+          [attr.draggable]="auth.hasPermission('UPDATE_TASK') ? 'true' : null"
+          (dragstart)="auth.hasPermission('UPDATE_TASK') && onDragStart($event, i)"
+          (dragenter)="auth.hasPermission('UPDATE_TASK') && onDragEnter($event, i)"
+          (dragleave)="auth.hasPermission('UPDATE_TASK') && onDragLeave($event, i)"
+          (dragover)="auth.hasPermission('UPDATE_TASK') && onDragOver($event, i)"
+          (drop)="auth.hasPermission('UPDATE_TASK') && onDrop($event, i)">
+        <div class="flex items-center gap-3">
+          <div class="drag-handle" title="Drag to reorder" aria-hidden="true">☰</div>
+          <app-task-card [task]="t" (edit)="edit($event)" (delete)="remove($event)" (toggleComplete)="onToggleComplete($event)"></app-task-card>
+        </div>
+        <div *ngIf="hoverIndex === i" class="drop-indicator" aria-hidden="true"></div>
+      </li>
+    </ul>
+
+    <app-task-modal *ngIf="showModal" [initial]="editing" [saving]="saving" (saved)="onModalSave($event)" (closed)="onModalClose()"></app-task-modal>
+  </ng-container>
+</div>
